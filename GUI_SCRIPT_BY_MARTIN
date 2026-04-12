@@ -159,7 +159,7 @@ RunService.Heartbeat:Connect(function()
 
 	if not myHRP or not targetHRP then return end
 
-	myHRP.CFrame = targetHRP.CFrame * CFrame.new(1, 1, 3.5)
+	myHRP.CFrame = targetHRP.CFrame * CFrame.new(0.4, 0.3, 2.7)
 end)
 
 ------------------------------------------------
