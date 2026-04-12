@@ -1,0 +1,254 @@
+local player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+------------------------------------------------
+-- SETTINGS
+------------------------------------------------
+local originalWalkSpeed = 16
+local noclipEnabled = false
+local speedEnabled = false
+local currentSpeed = originalWalkSpeed
+
+------------------------------------------------
+-- GUI
+------------------------------------------------
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 240, 0, 200)
+frame.Position = UDim2.new(0.5, -120, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Visible = false
+frame.Active = true
+frame.Draggable = true
+
+------------------------------------------------
+-- UI ELEMENTS
+------------------------------------------------
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(1, -20, 0, 30)
+box.Position = UDim2.new(0, 10, 0, 10)
+box.PlaceholderText = "اسم اللاعب"
+box.TextColor3 = Color3.new(1,1,1)
+box.BackgroundColor3 = Color3.fromRGB(35,35,35)
+
+local followBtn = Instance.new("TextButton", frame)
+followBtn.Size = UDim2.new(1, -20, 0, 30)
+followBtn.Position = UDim2.new(0, 10, 0, 45)
+followBtn.Text = "FOLLOW: OFF"
+followBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+followBtn.TextColor3 = Color3.new(1,1,1)
+
+local noclipBtn = Instance.new("TextButton", frame)
+noclipBtn.Size = UDim2.new(0.5, -10, 0, 30)
+noclipBtn.Position = UDim2.new(0, 10, 0, 80)
+noclipBtn.Text = "NOCLIP: OFF"
+noclipBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+noclipBtn.TextColor3 = Color3.new(1,1,1)
+
+local speedBox = Instance.new("TextBox", frame)
+speedBox.Size = UDim2.new(0.5, -10, 0, 30)
+speedBox.Position = UDim2.new(0.5, 5, 0, 80)
+speedBox.PlaceholderText = "Speed 1-100"
+speedBox.Text = "16"
+speedBox.BackgroundColor3 = Color3.fromRGB(35,35,35)
+speedBox.TextColor3 = Color3.new(1,1,1)
+
+local speedBtn = Instance.new("TextButton", frame)
+speedBtn.Size = UDim2.new(1, -20, 0, 30)
+speedBtn.Position = UDim2.new(0, 10, 0, 115)
+speedBtn.Text = "SPEED: OFF"
+speedBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+speedBtn.TextColor3 = Color3.new(1,1,1)
+
+------------------------------------------------
+-- RED CIRCLE TOGGLE
+------------------------------------------------
+local toggleCircle = Instance.new("TextButton", gui)
+toggleCircle.Size = UDim2.new(0, 65, 0, 65)
+toggleCircle.Position = UDim2.new(0.1, 0, 0.5, 0)
+toggleCircle.BackgroundColor3 = Color3.fromRGB(255,0,0)
+toggleCircle.Text = ""
+
+toggleCircle.Active = true
+Instance.new("UICorner", toggleCircle).CornerRadius = UDim.new(1,0)
+
+------------------------------------------------
+-- DRAG SYSTEM
+------------------------------------------------
+local dragging = false
+local dragStart
+local startPos
+
+toggleCircle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = toggleCircle.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch) then
+
+		local delta = input.Position - dragStart
+		toggleCircle.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+toggleCircle.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
+
+------------------------------------------------
+-- FIND PLAYER
+------------------------------------------------
+local function findPlayer(name)
+	if not name or name == "" then return nil end
+	name = name:lower()
+
+	for _, p in pairs(game.Players:GetPlayers()) do
+		if p.Name:lower():sub(1,#name) == name then
+			return p
+		end
+	end
+	return nil
+end
+
+------------------------------------------------
+-- FOLLOW SYSTEM
+------------------------------------------------
+local following = false
+local target = nil
+
+followBtn.MouseButton1Click:Connect(function()
+	following = not following
+	followBtn.Text = following and "FOLLOW: ON" or "FOLLOW: OFF"
+
+	if following then
+		target = findPlayer(box.Text)
+	end
+end)
+
+RunService.Heartbeat:Connect(function()
+	if not following then return end
+	if not target or not target.Character then return end
+
+	local myChar = player.Character
+	if not myChar then return end
+
+	local myHRP = myChar:FindFirstChild("HumanoidRootPart")
+	local targetHRP = target.Character:FindFirstChild("HumanoidRootPart")
+
+	if not myHRP or not targetHRP then return end
+
+	myHRP.CFrame = targetHRP.CFrame * CFrame.new(0, 0, 2.5)
+end)
+
+------------------------------------------------
+-- NOCLIP (IMPROVED)
+------------------------------------------------
+noclipBtn.MouseButton1Click:Connect(function()
+	noclipEnabled = not noclipEnabled
+	noclipBtn.Text = noclipEnabled and "NOCLIP: ON" or "NOCLIP: OFF"
+end)
+
+RunService.Stepped:Connect(function()
+	local char = player.Character
+	if not char then return end
+
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CanCollide = not noclipEnabled
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.3)
+
+	if noclipEnabled then
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+end)
+
+------------------------------------------------
+-- SPEED SYSTEM
+------------------------------------------------
+local function applySpeed(val)
+	local char = player.Character
+	if not char then return end
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = val
+	end
+end
+
+speedBtn.MouseButton1Click:Connect(function()
+	speedEnabled = not speedEnabled
+
+	if speedEnabled then
+		local val = tonumber(speedBox.Text) or 16
+		val = math.clamp(val, 1, 100)
+
+		currentSpeed = val
+		applySpeed(currentSpeed)
+
+		speedBtn.Text = "SET SPEED: ON ("..currentSpeed..")"
+	else
+		currentSpeed = originalWalkSpeed
+		applySpeed(originalWalkSpeed)
+
+		speedBtn.Text = "SET SPEED: OFF"
+	end
+end)
+
+RunService.Heartbeat:Connect(function()
+	if speedEnabled then
+		local char = player.Character
+		if not char then return end
+
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.WalkSpeed ~= currentSpeed then
+			hum.WalkSpeed = currentSpeed
+		end
+	end
+end)
+
+------------------------------------------------
+-- RESPAWN FIX
+------------------------------------------------
+player.CharacterAdded:Connect(function()
+	task.wait(0.2)
+
+	if speedEnabled then
+		applySpeed(currentSpeed)
+	end
+end)
+
+------------------------------------------------
+-- EXTERNAL SCRIPT
+------------------------------------------------
+loadstring(game:HttpGet("https://raw.githubusercontent.com/maguizao/Vini.xits/refs/heads/main/NexusDesyncUniversal"))()
