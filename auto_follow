@@ -1,0 +1,70 @@
+local player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+
+-- UI بسيط جدًا بدون ألوان مزعجة
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,220,0,100)
+frame.Position = UDim2.new(0.5,-110,0.3,0)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Active = true
+frame.Draggable = true
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(1,-20,0,35)
+box.Position = UDim2.new(0,10,0,10)
+box.PlaceholderText = "اسم اللاعب"
+box.TextColor3 = Color3.new(1,1,1)
+box.BackgroundColor3 = Color3.fromRGB(35,35,35)
+
+local button = Instance.new("TextButton", frame)
+button.Size = UDim2.new(1,-20,0,35)
+button.Position = UDim2.new(0,10,0,55)
+button.Text = "OFF"
+button.TextColor3 = Color3.new(1,1,1)
+button.BackgroundColor3 = Color3.fromRGB(45,45,45)
+
+-- partial name match
+local function findPlayer(name)
+	name = name:lower()
+	for _, p in pairs(game.Players:GetPlayers()) do
+		if p.Name:lower():sub(1, #name) == name then
+			return p
+		end
+	end
+	return nil
+end
+
+local following = false
+local target = nil
+
+button.MouseButton1Click:Connect(function()
+	following = not following
+	button.Text = following and "ON" or "OFF"
+
+	if following then
+		target = findPlayer(box.Text)
+	end
+end)
+
+-- 🧲 Teleport Follow ثابت (زي ظل)
+RunService.Heartbeat:Connect(function()
+	if not following then return end
+	if not target or not target.Character then return end
+
+	local myChar = player.Character
+	if not myChar then return end
+
+	local myHRP = myChar:FindFirstChild("HumanoidRootPart")
+	local targetHRP = target.Character:FindFirstChild("HumanoidRootPart")
+
+	if not myHRP or not targetHRP then return end
+
+	-- 🎯 يقف وراه مباشرة + ثابت
+	local offset = targetHRP.CFrame * CFrame.new(0, 0, 2.5)
+
+	-- ✨ teleport مباشر بدون حركة
+	myHRP.CFrame = offset
+end)
